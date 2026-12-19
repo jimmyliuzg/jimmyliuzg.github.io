@@ -1,5 +1,5 @@
 ---
-import SinglePageLayout from '../../layouts/SinglePageLayout.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -14,13 +14,19 @@ const { project } = Astro.props;
 const { Content } = await project.render();
 ---
 
-<SinglePageLayout title={`${project.data.title} — Projects`}>
+<BaseLayout
+  title={`${project.data.title} — Projects — Jimmy Liu`}
+  description={project.data.description}
+  ogType="article"
+>
   
-  <article class="max-w-4xl mx-auto pt-32 pb-16 px-6 md:px-12 lg:px-24">
+  <article class="max-w-4xl pb-16">
 
     <!-- Header -->
     <header class="mb-10">
-      <span class="text-sm font-mono opacity-60 mb-3 block uppercase tracking-wider">Project</span>
+      <span class="utrecht-index">
+        Project / {project.data.category}
+      </span>
       <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight">
         {project.data.title}
       </h1>
@@ -30,7 +36,7 @@ const { Content } = await project.render();
       {project.data.tags && project.data.tags.length > 0 && (
         <div class="flex flex-wrap gap-2">
           {project.data.tags.map((tag: string) => (
-            <span class="text-xs font-mono px-3 py-1 border border-secondary/40 dark:border-secondary-dark/40 text-secondary dark:text-secondary-dark">
+            <span class="utrecht-label">
               {tag}
             </span>
           ))}
@@ -98,7 +104,7 @@ const { Content } = await project.render();
         <!-- iframe wrapper with fallback -->
         <div
           id="demo-container"
-          class="relative border border-secondary/30 dark:border-secondary-dark/30 bg-light-card dark:bg-dark-card overflow-hidden"
+          class="relative border border-accent/40 dark:border-accent-dark/40 bg-light-card dark:bg-dark-card overflow-hidden"
           style="height: 580px;"
           data-screenshot={project.data.screenshot ?? ''}
           data-demo-url={project.data.demoUrl}
@@ -181,7 +187,7 @@ const { Content } = await project.render();
 
     <!-- Footer Navigation -->
     <div class="pt-8 border-t border-accent dark:border-accent-dark flex flex-wrap gap-4 items-center justify-between">
-      <a href="/#projects" class="text-sm font-medium text-accent dark:text-accent-dark hover:opacity-70 transition-opacity">
+      <a href="/projects" class="text-sm font-medium text-accent dark:text-accent-dark hover:opacity-70 transition-opacity">
         ← Back to Projects
       </a>
       <div class="flex gap-4">
@@ -192,6 +198,11 @@ const { Content } = await project.render();
         )}
         {project.data.demoUrl && (
           <a href={project.data.demoUrl} target="_blank" rel="noopener" class="text-sm font-medium text-accent dark:text-accent-dark underline underline-offset-2 hover:opacity-70 transition">
+            Live Demo →
+          </a>
+        )}
+        {project.data.liveUrl && (
+          <a href={project.data.liveUrl} target="_blank" rel="noopener" class="text-sm font-medium text-accent dark:text-accent-dark underline underline-offset-2 hover:opacity-70 transition">
             Live Site →
           </a>
         )}
@@ -199,7 +210,7 @@ const { Content } = await project.render();
     </div>
   </article>
 
-</SinglePageLayout>
+</BaseLayout>
 
 <style>
   /* ───── Markdown / prose content styles ───── */
@@ -211,11 +222,11 @@ const { Content } = await project.render();
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
     padding-bottom: 0.5rem;
-    border-bottom: 2px solid rgba(0,0,0,0.08);
+    border-bottom: 1px solid rgba(219, 0, 0, 0.35);
   }
 
   :global(.dark) .project-content :global(h2) {
-    border-bottom-color: rgba(255,255,255,0.08);
+    border-bottom-color: rgba(255, 77, 66, 0.35);
   }
 
   .project-content :global(h3) {
@@ -263,7 +274,7 @@ const { Content } = await project.render();
   }
 
   .project-content :global(code) {
-    font-family: 'Courier Prime', monospace;
+    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.875em;
     padding: 0.15em 0.4em;
     background: rgba(0,0,0,0.06);
@@ -279,24 +290,25 @@ const { Content } = await project.render();
     background: rgba(0,0,0,0.05);
     overflow-x: auto;
     margin-bottom: 1rem;
-    border-left: 4px solid currentColor;
-    opacity: 0.85;
+    border-left: 2px solid #DB0000;
+    opacity: 0.9;
   }
 
   :global(.dark) .project-content :global(pre) {
     background: rgba(255,255,255,0.04);
+    border-left-color: #FF4D42;
   }
 
   .project-content :global(blockquote) {
-    border-left: 4px solid rgba(0,0,0,0.2);
+    border-left: 2px solid #DB0000;
     padding-left: 1rem;
-    opacity: 0.75;
+    opacity: 0.8;
     font-style: italic;
     margin-bottom: 1rem;
   }
 
   :global(.dark) .project-content :global(blockquote) {
-    border-left-color: rgba(255,255,255,0.2);
+    border-left-color: #FF4D42;
   }
 </style>
 

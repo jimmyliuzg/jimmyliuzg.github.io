@@ -7,42 +7,93 @@ import '../styles/fonts.css';
 interface Props {
   title: string;
   description?: string;
+  variant?: 'single' | 'multi';
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
 }
 
-const { title, description = "Portfolio & Resume" } = Astro.props;
+const {
+  title,
+  description = 'Jimmy Liu — Technical Program Manager in ML Operations at NVIDIA. Portfolio, projects, and Field Notes.',
+  variant = 'multi',
+  ogType = 'website',
+  noindex = false,
+} = Astro.props;
+
+const isHomepage = Astro.url.pathname === '/';
+const canonicalURL = new URL(
+  Astro.url.pathname,
+  Astro.site ?? 'https://jimmyliuzg.github.io/',
+);
 ---
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content={description} />
-  <title>{title}</title>
-  <script is:inline>
-    // Light mode default — only opt into dark when explicitly saved.
-    try {
-      if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
-    } catch (e) {}
-  </script>
-</head>
-<body class="bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text font-sans leading-relaxed">
-  <!-- Top Navigation — Utrecht: wordmark left, links right, red hairline -->
-  <Nav variant="multi" />
+<!doctype html>
+<html lang="en" class={variant === 'single' ? 'scroll-smooth' : undefined}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL.href} />
 
-  <!-- Main Content with Utrecht side rail -->
-  <div class="max-w-6xl mx-auto px-5 md:px-10 flex gap-10 pt-28 md:pt-32 pb-4">
-    <aside class="hidden lg:flex justify-center shrink-0" aria-hidden="true">
-      <p class="utrecht-vertical">
-        Jimmy Liu / Technical Program Manager — NVIDIA / Bay Area, CA
-      </p>
-    </aside>
-    <main class="flex-1 min-w-0">
-      <slot />
-    </main>
-  </div>
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Jimmy Liu" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL.href} />
 
-  <Footer />
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
 
-</body>
+    <title>{title}</title>
+    <script is:inline>
+      // Light mode default — only opt into dark when explicitly saved.
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body
+    id="top"
+    class="bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text font-sans leading-relaxed"
+  >
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-accent focus:text-white dark:focus:bg-accent-dark dark:focus:text-dark-bg focus:font-bold focus:text-xs focus:uppercase focus:tracking-[0.08em]"
+    >
+      Skip to main content
+    </a>
+
+    <!-- Top Navigation — Utrecht: wordmark left, links right, red hairline -->
+    <Nav variant={variant} />
+
+    <!-- Main Content with Utrecht side rail -->
+    <div
+      class={variant === 'single'
+        ? 'max-w-6xl mx-auto px-5 md:px-10 flex gap-10'
+        : 'max-w-6xl mx-auto px-5 md:px-10 flex gap-10 pt-28 md:pt-32 pb-4'}
+    >
+      <aside
+        class={variant === 'single'
+          ? 'hidden lg:flex justify-center pt-32 shrink-0'
+          : 'hidden lg:flex justify-center shrink-0'}
+        aria-hidden="true"
+      >
+        <p class="utrecht-vertical">
+          Jimmy Liu / Technical Program Manager — NVIDIA / Bay Area, CA
+        </p>
+      </aside>
+      <main id="main-content" class="flex-1 min-w-0">
+        <slot />
+      </main>
+    </div>
+
+    <Footer topHref={isHomepage ? '#hero' : '#top'} />
+  </body>
 </html>

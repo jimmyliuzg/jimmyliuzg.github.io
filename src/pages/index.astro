@@ -1,19 +1,11 @@
 ---
-import SinglePageLayout from "../layouts/SinglePageLayout.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ContactForm from "../components/ContactForm.astro";
 import { getCollection } from "astro:content";
+import { skills, experience, education } from "../data/profile";
+import { formatDate, isRecentDate, toISODate } from "../utils/dates";
 
-// Get all posts (writing + journal), sorted by date (newest first)
-const writingPosts = (await getCollection("writing")).map((post) => ({
-  ...post,
-  type: "writing" as const,
-}));
-
-const journalPosts = (await getCollection("journal")).map((post) => ({
-  ...post,
-  type: "field-notes" as const,
-}));
-
-const allPosts = [...writingPosts, ...journalPosts].sort(
+const allPosts = (await getCollection("journal")).sort(
   (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
 );
 
@@ -21,11 +13,22 @@ const allProjects = (await getCollection("projects")).sort(
   (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
 );
 
-// Project categories for filtering
-const categories = ["All", "Personal", "Experimental", "Technical"];
+// Derive filter categories from existing projects so no tab is ever empty
+const categoryOrder = ["personal", "experimental", "technical"] as const;
+const presentCategories = categoryOrder.filter((cat) =>
+  allProjects.some((project) => (project.data.category || "personal") === cat),
+);
+const categories = [
+  "All",
+  ...presentCategories.map((cat) => cat.charAt(0).toUpperCase() + cat.slice(1)),
+];
 ---
 
-<SinglePageLayout title="Jimmy Liu — Technical Program Manager">
+<BaseLayout
+  title="Jimmy Liu — Technical Program Manager"
+  description="Jimmy Liu is a Technical Program Manager at NVIDIA orchestrating global ML data operations for autonomous vehicles. Explore projects, experience, and Field Notes."
+  variant="single"
+>
   <!-- ===== HERO SECTION ===== -->
   <section
     id="hero"
@@ -51,7 +54,7 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
             class="hero-link">NVIDIA</a
           >, where I orchestrate global data operations for autonomous vehicles.
           My work contributes to NCAP 5-star safety ratings and L2++ autonomy
-          systems—including the upcoming
+          systems—including the
           <a
             href="https://blogs.nvidia.com/blog/drive-av-software-mercedes-benz-cla/"
             target="_blank"
@@ -163,8 +166,10 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
           {
             categories.map((cat, index) => (
               <button
+                type="button"
+                aria-pressed={index === 0 ? "true" : "false"}
                 class={`filter-btn px-3.5 py-1.5 transition-colors duration-300
-                ${index === 0 ? "bg-accent dark:bg-accent-dark text-white dark:text-dark-bg border-accent dark:border-accent-dark" : "text-accent dark:text-accent-dark hover:bg-accent hover:text-white dark:hover:bg-accent-dark dark:hover:text-dark-bg"}`}
+                ${index === 0 ? "bg-accent dark:bg-accent-dark text-white dark:text-dark-bg border-accent dark:border-accent-dark" : "text-accent dark:text-accent-dark border-accent/40 dark:border-accent-dark/40 hover:bg-accent hover:text-white dark:hover:bg-accent-dark dark:hover:text-dark-bg"}`}
                 data-category={cat.toLowerCase()}
               >
                 {cat}
@@ -182,9 +187,7 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
         {
           allProjects.length > 0 ? (
             allProjects.map((project) => {
-              const projectDate = new Date(project.data.date);
-              const isRecent =
-                Date.now() - projectDate.getTime() < 90 * 24 * 60 * 60 * 1000;
+              const isRecent = isRecentDate(project.data.date);
               // Use category from frontmatter (defaults to 'personal' if not set)
               const category = project.data.category || "personal";
 
@@ -299,36 +302,13 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
           Core Skills
         </h3>
         <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            ML Operations (MLOps)
-          </li>
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            Data Lifecycle Management
-          </li>
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            Python & SQL Automation
-          </li>
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            ADAS / AV Infrastructure
-          </li>
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            Agile & Scrum Methodologies
-          </li>
-          <li
-            class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors"
-          >
-            Regulatory Standards (NCAP)
-          </li>
+          {
+            skills.map((skill) => (
+              <li class="pl-4 border-l border-accent/40 dark:border-accent-dark/40 py-2 hover:border-accent dark:hover:border-accent-dark transition-colors">
+                {skill}
+              </li>
+            ))
+          }
         </ul>
       </div>
 
@@ -339,76 +319,38 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
           Experience
         </h3>
         <div class="space-y-8">
-          <div class="pl-6 border-l border-accent dark:border-accent-dark relative">
-            <div
-              class="timeline-dot"
-            >
-            </div>
-            <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">2024 — Present</span>
-            <h4 class="text-lg font-bold mt-1">
-              Technical Program Manager, ML Operations
-            </h4>
-            <p class="text-sm font-semibold opacity-80 mb-2">NVIDIA</p>
-            <p class="text-sm opacity-80">
-              Led end-to-end data delivery for Active Safety features,
-              contributing to NCAP 5-star ratings on upcoming
-              <a
-                href="https://blogs.nvidia.com/blog/drive-av-software-mercedes-benz-cla/"
-                target="_blank"
-                rel="noopener"
-                class="underline font-semibold">Mercedes-Benz 2026 CLA</a
-              >. Improved labeling output quality from 30% yield to 90% via
-              iterative process refinements.
-            </p>
-          </div>
-
-          <div class="pl-6 border-l border-accent dark:border-accent-dark relative">
-            <div
-              class="timeline-dot opacity-70"
-            >
-            </div>
-            <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">2022 — 2024</span>
-            <h4 class="text-lg font-bold mt-1">
-              Technical Program Manager, AV Data Operations
-            </h4>
-            <p class="text-sm font-semibold opacity-80 mb-2">NVIDIA</p>
-            <p class="text-sm opacity-80">
-              Managed global delivery of 13,000+ hours of driving data.
-              Implemented P50/P90 uptime targets, yielding a 10% improvement in
-              data output and reducing downtime by 30%.
-            </p>
-          </div>
-
-          <div class="pl-6 border-l border-accent dark:border-accent-dark relative">
-            <div
-              class="timeline-dot opacity-50"
-            >
-            </div>
-            <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">2021 — 2022</span>
-            <h4 class="text-lg font-bold mt-1">
-              Senior Data Collection Engineer
-            </h4>
-            <p class="text-sm font-semibold opacity-80 mb-2">Magic Leap</p>
-            <p class="text-sm opacity-80">
-              Re-developed data collection pipelines for new workstreams,
-              improving efficiency by 40%. Developed custom Python applications
-              for hardware configuration and automated data tagging.
-            </p>
-          </div>
-
-          <div class="pl-6 border-l border-accent dark:border-accent-dark relative">
-            <div
-              class="timeline-dot opacity-30"
-            >
-            </div>
-            <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">2020 — 2021</span>
-            <h4 class="text-lg font-bold mt-1">Data Collection Specialist</h4>
-            <p class="text-sm font-semibold opacity-80 mb-2">Amazon Lab 126</p>
-            <p class="text-sm opacity-80">
-              Managed collection efforts for Alexa Q&A projects including Amazon
-              Astro, Amazon Ring, and Amazon Echo.
-            </p>
-          </div>
+          {
+            experience.map((item) => (
+              <div class="pl-6 border-l border-accent dark:border-accent-dark relative">
+                <div
+                  class={`timeline-dot ${item.dotOpacityClass ?? ""}`.trim()}
+                />
+                <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">
+                  {item.period}
+                </span>
+                <h4 class="text-lg font-bold mt-1">{item.role}</h4>
+                <p class="text-sm font-semibold opacity-80 mb-2">
+                  {item.company}
+                </p>
+                <p class="text-sm opacity-80">
+                  {item.summary}
+                  {item.link && (
+                    <>
+                      <a
+                        href={item.link.href}
+                        target="_blank"
+                        rel="noopener"
+                        class="underline font-semibold"
+                      >
+                        {item.link.text}
+                      </a>
+                      {item.link.suffix}
+                    </>
+                  )}
+                </p>
+              </div>
+            ))
+          }
         </div>
       </div>
 
@@ -419,9 +361,9 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
           Education
         </h3>
         <div class="pl-6 border-l border-accent dark:border-accent-dark">
-          <h4 class="text-lg font-bold">B.S. in Biological Sciences</h4>
+          <h4 class="text-lg font-bold">{education.degree}</h4>
           <p class="text-sm opacity-80">
-            University of California, Santa Barbara (2018)
+            {education.school} ({education.year})
           </p>
         </div>
       </div>
@@ -462,37 +404,29 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
         allPosts.length > 0 ? (
           <div class="space-y-8">
             {allPosts.slice(0, 5).map((post) => {
-              const postDate = new Date(post.data.date);
-              const isRecent =
-                Date.now() - postDate.getTime() < 90 * 24 * 60 * 60 * 1000;
-              const formattedDate = postDate.toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              });
-              const isJournal = post.type === "field-notes";
-              const href = isJournal
-                ? `/journal/${post.slug}`
-                : `/writing/${post.slug}`;
+              const isRecent = isRecentDate(post.data.date);
+              const formattedDate = formatDate(post.data.date, "short");
+              const href = `/journal/${post.slug}`;
 
               return (
                 <article class="group border-l border-accent dark:border-accent-dark pl-6 py-4 hover:bg-accent/5 dark:hover:bg-accent-dark/5 transition-colors">
                   <div class="flex items-start justify-between gap-4">
                     <div class="flex-1">
                       <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark">
+                        <time
+                          datetime={toISODate(post.data.date)}
+                          class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark"
+                        >
                           {formattedDate}
-                        </span>
+                        </time>
                         {isRecent && (
                           <span class="utrecht-label-solid">
                             New
                           </span>
                         )}
-                        {isJournal && (
-                          <span class="utrecht-label">
-                            Field Notes
-                          </span>
-                        )}
+                        <span class="utrecht-label">
+                          Field Notes
+                        </span>
                       </div>
                       <h3 class="text-xl font-bold mt-1 group-hover:underline">
                         <a href={href}>{post.data.title}</a>
@@ -503,6 +437,8 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
                     </div>
                     <a
                       href={href}
+                      aria-hidden="true"
+                      tabindex="-1"
                       class="text-2xl opacity-40 group-hover:opacity-100 transition"
                     >
                       →
@@ -545,126 +481,10 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
         opportunities, or just to say hi.
       </p>
 
-      <form
-        action="https://api.web3forms.com/submit"
-        method="POST"
-        class="space-y-6"
-      >
-        <input
-          type="hidden"
-          name="access_key"
-          value={import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY}
-        />
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label for="name" class="block text-sm font-semibold mb-2"
-              >Name</label
-            >
-            <input
-              type="text"
-              id="name"
-              name="name"
-              required
-              class="w-full p-3.5 border border-accent/40 dark:border-accent-dark/40 bg-transparent rounded-none transition-colors"
-              placeholder="Your name"
-            />
-          </div>
-          <div>
-            <label for="email" class="block text-sm font-semibold mb-2"
-              >Email</label
-            >
-            <input
-              type="email"
-              id="email"
-              name="email"
-              required
-              class="w-full p-3.5 border border-accent/40 dark:border-accent-dark/40 bg-transparent rounded-none transition-colors"
-              placeholder="your@email.com"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label for="subject" class="block text-sm font-semibold mb-2"
-            >Subject</label
-          >
-          <input
-            type="text"
-            id="subject"
-            name="subject"
-            required
-            class="w-full p-3.5 border border-accent/40 dark:border-accent-dark/40 bg-transparent rounded-none transition-colors"
-            placeholder="What's this about?"
-          />
-        </div>
-
-        <div>
-          <label for="message" class="block text-sm font-semibold mb-2"
-            >Message</label
-          >
-          <textarea
-            id="message"
-            name="message"
-            rows="6"
-            required
-            class="w-full p-3.5 border border-accent/40 dark:border-accent-dark/40 bg-transparent rounded-none transition-colors resize-none"
-            placeholder="Tell me more..."></textarea>
-        </div>
-
-        <button type="submit" class="btn-primary w-full md:w-auto">
-          Send Message →
-        </button>
-      </form>
-
-      <!-- Alternative Contact Methods -->
-      <div class="mt-16 pt-6 border-t border-accent dark:border-accent-dark">
-        <p class="text-sm opacity-70 mb-4">Or reach out directly:</p>
-        <div class="flex flex-wrap gap-6">
-          <a
-            href="mailto:jimmyliuzg@gmail.com"
-            class="flex items-center gap-2 text-sm font-medium hover:underline"
-          >
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"
-              ></path>
-              <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"
-              ></path>
-            </svg>
-            Email
-          </a>
-          <a
-            href="https://github.com/jimmyliuzg"
-            target="_blank"
-            rel="noopener"
-            class="flex items-center gap-2 text-sm font-medium hover:underline"
-          >
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.509 11.509 0 013.004-.404c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-              ></path>
-            </svg>
-            GitHub
-          </a>
-          <a
-            href="https://www.linkedin.com/in/jimmy-l-92b028112/"
-            target="_blank"
-            rel="noopener"
-            class="flex items-center gap-2 text-sm font-medium hover:underline"
-          >
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"
-              ></path>
-            </svg>
-            LinkedIn
-          </a>
-        </div>
-      </div>
+      <ContactForm idPrefix="home-contact" />
     </div>
   </section>
-</SinglePageLayout>
+</BaseLayout>
 
 <style>
   /* Line clamp for project descriptions */
@@ -678,44 +498,67 @@ const categories = ["All", "Personal", "Experimental", "Technical"];
 
 <script>
   // Project filtering
-  const filterBtns = document.querySelectorAll(".filter-btn");
-  const projectCards = document.querySelectorAll(".project-card");
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>(".filter-btn");
+  const projectCards = document.querySelectorAll<HTMLElement>(".project-card");
+  const cardTimers = new WeakMap<HTMLElement, number>();
+
+  const ACTIVE_CLASSES = [
+    "bg-accent",
+    "dark:bg-accent-dark",
+    "text-white",
+    "dark:text-dark-bg",
+    "border-accent",
+    "dark:border-accent-dark",
+  ];
+
+  const INACTIVE_CLASSES = [
+    "text-accent",
+    "dark:text-accent-dark",
+    "border-accent/40",
+    "dark:border-accent-dark/40",
+    "hover:bg-accent",
+    "hover:text-white",
+    "dark:hover:bg-accent-dark",
+    "dark:hover:text-dark-bg",
+  ];
 
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const category = btn.getAttribute("data-category");
 
-      // Update button styles
+      // Update button active/inactive classes cleanly
       filterBtns.forEach((b) => {
-        b.classList.remove(
-          "bg-accent",
-          "dark:bg-accent-dark",
-          "text-white",
-          "dark:text-dark-bg",
-        );
+        const isActive = b === btn;
+        b.setAttribute("aria-pressed", String(isActive));
+        b.classList.remove(...(isActive ? INACTIVE_CLASSES : ACTIVE_CLASSES));
+        b.classList.add(...(isActive ? ACTIVE_CLASSES : INACTIVE_CLASSES));
       });
-      btn.classList.add(
-        "bg-accent",
-        "dark:bg-accent-dark",
-        "text-white",
-        "dark:text-dark-bg",
-      );
 
-      // Filter projects
+      // Filter projects without rapid-click timer collisions
       projectCards.forEach((card) => {
+        const existingTimer = cardTimers.get(card);
+        if (existingTimer !== undefined) {
+          window.clearTimeout(existingTimer);
+          cardTimers.delete(card);
+        }
+
         const cardCategory = card.getAttribute("data-category");
         if (category === "all" || cardCategory === category) {
-          (card as HTMLElement).style.display = "block";
-          setTimeout(() => {
-            (card as HTMLElement).style.opacity = "1";
-            (card as HTMLElement).style.transform = "translateY(0)";
-          }, 50);
+          card.style.display = "block";
+          const timer = window.setTimeout(() => {
+            card.style.opacity = "1";
+            card.style.transform = "translateY(0)";
+            cardTimers.delete(card);
+          }, 20);
+          cardTimers.set(card, timer);
         } else {
-          (card as HTMLElement).style.opacity = "0";
-          (card as HTMLElement).style.transform = "translateY(20px)";
-          setTimeout(() => {
-            (card as HTMLElement).style.display = "none";
+          card.style.opacity = "0";
+          card.style.transform = "translateY(20px)";
+          const timer = window.setTimeout(() => {
+            card.style.display = "none";
+            cardTimers.delete(card);
           }, 300);
+          cardTimers.set(card, timer);
         }
       });
     });

@@ -1,41 +1,61 @@
 ---
-import SinglePageLayout from '../../layouts/SinglePageLayout.astro';
-import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { formatDate, toISODate } from '../../utils/dates';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('journal');
-  return posts.map(post => ({
+  const posts = (await getCollection('journal')).sort(
+    (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
+  );
+
+  return posts.map((post, index) => ({
     params: { slug: post.slug },
-    props: { post },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
   }));
 }
 
-const { post } = Astro.props;
+interface Props {
+  post: CollectionEntry<'journal'>;
+  newerPost: CollectionEntry<'journal'> | null;
+  olderPost: CollectionEntry<'journal'> | null;
+}
+
+const { post, newerPost, olderPost } = Astro.props;
 const { Content } = await post.render();
+
+const wordCount = post.body.trim().split(/\s+/).filter(Boolean).length;
+const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
 ---
 
-<SinglePageLayout title={`${post.data.title} — Field Notes`}>
-
-  <article class="pt-24 pb-16 px-6 md:px-12">
+<BaseLayout
+  title={`${post.data.title} — Field Notes — Jimmy Liu`}
+  description={post.data.description}
+  ogType="article"
+>
+  <article class="pb-16">
     <div class="max-w-[42rem]">
-      <div class="mb-6">
-        <span class="text-xs px-2 py-0.5 border border-accent/40 dark:border-accent-dark/40 opacity-70">
-          {post.data.theme}
-        </span>
-      </div>
+      <span class="utrecht-index">Field Notes / {post.data.theme}</span>
+
       <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 leading-tight text-link dark:text-link-dark">
         {post.data.title}
       </h1>
-      <time class="text-sm opacity-70 mb-8 block text-light-text dark:text-dark-text">
-        {new Date(post.data.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-      </time>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono uppercase tracking-[0.08em] opacity-75 mb-6">
+        <time datetime={toISODate(post.data.date)}>
+          {formatDate(post.data.date, 'long')}
+        </time>
+        <span aria-hidden="true">/</span>
+        <span>{readingMinutes} min read</span>
+      </div>
 
       {post.data.tags && post.data.tags.length > 0 && (
-        <div class="flex flex-wrap gap-2 mb-8">
+        <div class="flex flex-wrap gap-2 mb-8 pb-8 border-b border-accent/40 dark:border-accent-dark/40">
           {post.data.tags.map((tag: string) => (
-            <span class="text-xs px-2 py-0.5 border border-accent/40 dark:border-accent-dark/40 opacity-60">
-              {tag}
-            </span>
+            <span class="utrecht-label">{tag}</span>
           ))}
         </div>
       )}
@@ -52,13 +72,54 @@ const { Content } = await post.render();
         <Content />
       </div>
 
-      <div class="mt-12 pt-8 border-t border-gray-300 dark:border-gray-700">
-        <a href="/journal" class="text-sm underline text-link dark:text-link-dark">← Back to Field Notes</a>
-      </div>
+      <nav
+        aria-label="Field Notes navigation"
+        class="mt-14 pt-8 border-t border-accent dark:border-accent-dark space-y-6"
+      >
+        {(olderPost || newerPost) && (
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              {olderPost && (
+                <a
+                  href={`/journal/${olderPost.slug}`}
+                  class="group block border border-accent/30 dark:border-accent-dark/30 p-4 hover:border-accent dark:hover:border-accent-dark transition-colors"
+                >
+                  <span class="block text-[11px] font-mono uppercase tracking-[0.08em] opacity-70 mb-1">
+                    ← Previous
+                  </span>
+                  <span class="block text-sm font-bold text-light-text dark:text-dark-text group-hover:text-accent dark:group-hover:text-accent-dark transition-colors">
+                    {olderPost.data.title}
+                  </span>
+                </a>
+              )}
+            </div>
+            <div class="sm:text-right">
+              {newerPost && (
+                <a
+                  href={`/journal/${newerPost.slug}`}
+                  class="group block border border-accent/30 dark:border-accent-dark/30 p-4 hover:border-accent dark:hover:border-accent-dark transition-colors"
+                >
+                  <span class="block text-[11px] font-mono uppercase tracking-[0.08em] opacity-70 mb-1">
+                    Next →
+                  </span>
+                  <span class="block text-sm font-bold text-light-text dark:text-dark-text group-hover:text-accent dark:group-hover:text-accent-dark transition-colors">
+                    {newerPost.data.title}
+                  </span>
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div>
+          <a href="/journal" class="text-sm underline text-link dark:text-link-dark">
+            ← Back to all Field Notes
+          </a>
+        </div>
+      </nav>
     </div>
   </article>
-
-</SinglePageLayout>
+</BaseLayout>
 
 <style>
   /* Prose overrides for journal posts */

@@ -16,15 +16,6 @@ const projects = defineCollection({
   }),
 });
 
-const writing = defineCollection({
-  type: 'content',
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    date: z.date(),
-  }),
-});
-
 const journal = defineCollection({
   type: 'content',
   schema: z.object({
@@ -36,4 +27,4 @@ const journal = defineCollection({
   }),
 });
 
-export const collections = { projects, writing, journal };
+export const collections = { projects, journal };

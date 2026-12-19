@@ -11,23 +11,24 @@ interface Props {
 const { variant } = Astro.props;
 const pathname = Astro.url.pathname;
 
-const isHomepage = variant === "single";
+const isOnHomepage = pathname === "/";
 
-const links = isHomepage
-  ? [
-      { label: "Projects", href: isHomepage ? "#projects" : "/#projects" },
-      { label: "About", href: isHomepage ? "#about" : "/#about" },
-      { label: "Field Notes", href: "/journal" },
-    ]
-  : [
-      { label: "Home", href: "/" },
-      { label: "About", href: "/about" },
-      { label: "Projects", href: "/projects" },
-      { label: "Field Notes", href: "/journal" },
-    ];
+const links =
+  variant === "single"
+    ? [
+        { label: "Projects", href: isOnHomepage ? "#projects" : "/#projects" },
+        { label: "About", href: isOnHomepage ? "#about" : "/#about" },
+        { label: "Field Notes", href: "/journal" },
+      ]
+    : [
+        { label: "Home", href: "/" },
+        { label: "About", href: "/about" },
+        { label: "Projects", href: "/projects" },
+        { label: "Field Notes", href: "/journal" },
+      ];
 
-const wordmarkHref = isHomepage ? (pathname === "/" ? "#hero" : "/") : "/";
-const contactHref = isHomepage ? (pathname === "/" ? "#contact" : "/#contact") : "/contact";
+const wordmarkHref = variant === "single" ? (isOnHomepage ? "#hero" : "/") : "/";
+const contactHref = variant === "single" ? (isOnHomepage ? "#contact" : "/#contact") : "/contact";
 
 const isActive = (href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -55,7 +56,11 @@ const isActive = (href: string) =>
               <a
                 href={link.href}
                 aria-current={variant === "multi" && isActive(link.href) ? "page" : undefined}
-                data-section={variant === "single" ? link.href.replace(/^\/?#/, "") : undefined}
+                data-section={
+                  variant === "single" && link.href.includes("#")
+                    ? link.href.replace(/^\/?#/, "")
+                    : undefined
+                }
                 class={
                   variant === "multi"
                     ? `relative py-1 transition-colors ${isActive(link.href) ? "is-current font-bold" : "text-light-text dark:text-dark-text hover:text-accent dark:hover:text-accent-dark"}`
@@ -110,10 +115,13 @@ const isActive = (href: string) =>
       <!-- Mobile Menu Button -->
       <button
         id="mobile-menu-btn"
+        type="button"
         class="md:hidden px-2.5 py-1 border border-accent dark:border-accent-dark text-accent dark:text-accent-dark"
         aria-label="Toggle menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -156,6 +164,24 @@ const isActive = (href: string) =>
           Contact
         </a>
       </li>
+      <li class="mt-2 pt-2 border-t border-accent/20 dark:border-accent-dark/20 flex gap-6 px-6 py-2 text-xs uppercase tracking-[0.08em]">
+        <a
+          href="https://github.com/jimmyliuzg"
+          target="_blank"
+          rel="noopener"
+          class="text-light-text dark:text-dark-text hover:text-accent dark:hover:text-accent-dark transition-colors"
+        >
+          GitHub ↗
+        </a>
+        <a
+          href="https://www.linkedin.com/in/jimmy-l-92b028112/"
+          target="_blank"
+          rel="noopener"
+          class="text-light-text dark:text-dark-text hover:text-accent dark:hover:text-accent-dark transition-colors"
+        >
+          LinkedIn ↗
+        </a>
+      </li>
     </ul>
   </div>
 </nav>
@@ -163,10 +189,11 @@ const isActive = (href: string) =>
 <!-- Back to Top Button -->
 <button
   id="back-to-top"
+  type="button"
   class="fixed bottom-8 right-8 w-11 h-11 bg-accent dark:bg-accent-dark text-white dark:text-dark-bg opacity-0 pointer-events-none transition-all duration-300 hover:opacity-80 z-40 flex items-center justify-center rounded-none"
   aria-label="Back to top"
 >
-  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
   </svg>
 </button>
@@ -179,10 +206,12 @@ const isActive = (href: string) =>
   toggleBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       html.classList.toggle("dark");
-      localStorage.setItem(
-        "theme",
-        html.classList.contains("dark") ? "dark" : "light",
-      );
+      try {
+        localStorage.setItem(
+          "theme",
+          html.classList.contains("dark") ? "dark" : "light",
+        );
+      } catch (e) {}
     });
   });
 
@@ -198,25 +227,72 @@ const isActive = (href: string) =>
   const mobileMenuBtn = document.getElementById("mobile-menu-btn");
   const mobileMenu = document.getElementById("mobile-menu");
 
+  function setMobileMenuOpen(isOpen) {
+    if (!mobileMenu || !mobileMenuBtn) return;
+    mobileMenu.classList.toggle("hidden", !isOpen);
+    mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
   mobileMenuBtn?.addEventListener("click", () => {
-    mobileMenu?.classList.toggle("hidden");
+    const isHidden = mobileMenu?.classList.contains("hidden");
+    setMobileMenuOpen(Boolean(isHidden));
   });
 
   // Close mobile menu when clicking a link
   mobileMenu?.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      mobileMenu.classList.add("hidden");
-    });
+    link.addEventListener("click", () => setMobileMenuOpen(false));
   });
 
-  // Back to top button
+  // Close mobile menu on Escape or outside click
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && mobileMenu && !mobileMenu.classList.contains("hidden")) {
+      setMobileMenuOpen(false);
+      mobileMenuBtn?.focus();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const navEl = document.getElementById("main-nav");
+    if (
+      mobileMenu &&
+      !mobileMenu.classList.contains("hidden") &&
+      navEl &&
+      !navEl.contains(e.target)
+    ) {
+      setMobileMenuOpen(false);
+    }
+  });
+
+  // Back to top button & scroll-spy
   const backToTop = document.getElementById("back-to-top");
   const mainNav = document.getElementById("main-nav");
-  const isSingleVariant =
-    document.querySelector(".nav-link[data-section]") !== null;
+  const navLinks = document.querySelectorAll(".nav-link[data-section]");
+  const sections = document.querySelectorAll("section[id]");
+  const isSingleVariant = navLinks.length > 0;
 
   let lastScrollY = window.scrollY;
   let ticking = false;
+
+  function updateActiveNav(currentScrollY) {
+    const scrollPosition = currentScrollY + 200;
+    let activeId = "";
+
+    sections.forEach((section) => {
+      const sectionTop = section.offsetTop;
+      const sectionHeight = section.offsetHeight;
+      if (
+        scrollPosition >= sectionTop &&
+        scrollPosition < sectionTop + sectionHeight
+      ) {
+        activeId = section.getAttribute("id") || "";
+      }
+    });
+
+    navLinks.forEach((link) => {
+      const matches = link.getAttribute("data-section") === activeId;
+      link.classList.toggle("font-bold", matches);
+    });
+  }
 
   function handleScroll() {
     const currentScrollY = window.scrollY;
@@ -230,62 +306,41 @@ const isActive = (href: string) =>
       backToTop?.classList.remove("opacity-100", "pointer-events-auto");
     }
 
-    // Hide/show nav on scroll direction (single-variant pages only)
+    // Hide/show nav on scroll direction & update scroll-spy (single-variant pages only)
     if (isSingleVariant) {
       if (currentScrollY > 300) {
         if (currentScrollY > lastScrollY) {
           mainNav?.classList.add("-translate-y-full");
+          setMobileMenuOpen(false);
         } else {
           mainNav?.classList.remove("-translate-y-full");
         }
       } else {
         mainNav?.classList.remove("-translate-y-full");
       }
+      updateActiveNav(currentScrollY);
     }
 
     lastScrollY = currentScrollY;
     ticking = false;
   }
 
-  window.addEventListener("scroll", () => {
-    if (!ticking) {
-      window.requestAnimationFrame(() => handleScroll());
-      ticking = true;
-    }
-  });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => handleScroll());
+        ticking = true;
+      }
+    },
+    { passive: true },
+  );
+
+  if (isSingleVariant) {
+    updateActiveNav(window.scrollY);
+  }
 
   backToTop?.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-
-  // Active section highlighting (scroll-spy, single-variant pages only)
-  const navLinks = document.querySelectorAll(".nav-link");
-  const sections = document.querySelectorAll("section[id]");
-
-  function updateActiveNav() {
-    const scrollPosition = window.scrollY + 200;
-
-    sections.forEach((section) => {
-      const sectionTop = section.offsetTop;
-      const sectionHeight = section.offsetHeight;
-      const sectionId = section.getAttribute("id");
-
-      if (
-        scrollPosition >= sectionTop &&
-        scrollPosition < sectionTop + sectionHeight
-      ) {
-        navLinks.forEach((link) => {
-          link.classList.remove("font-bold");
-          if (link.getAttribute("data-section") === sectionId) {
-            link.classList.add("font-bold");
-          }
-        });
-      }
-    });
-  }
-
-  if (isSingleVariant) {
-    window.addEventListener("scroll", updateActiveNav);
-    updateActiveNav();
-  }
 </script>

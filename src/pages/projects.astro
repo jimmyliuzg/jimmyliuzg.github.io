@@ -1,68 +1,173 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+import { formatDate, isRecentDate, toISODate } from "../utils/dates";
 
-const allProjects = await getCollection('projects');
+const projects = (await getCollection("projects")).sort(
+  (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
+);
 
-const order = ['2:30am', 'oscars-2026', 'rcl-daily'];
-
-const projects = allProjects.sort((a, b) => {
-  const aIndex = order.indexOf(a.data.title);
-  const bIndex = order.indexOf(b.data.title);
-  if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
-  if (aIndex !== -1) return -1;
-  if (bIndex !== -1) return 1;
-  return new Date(b.data.date).getTime() - new Date(a.data.date).getTime();
-});
-
-const isNew = (dateStr: string) => {
-  const projectDate = new Date(dateStr);
-  const now = new Date();
-  const daysDiff = (now.getTime() - projectDate.getTime()) / (1000 * 60 * 60 * 24);
-  return daysDiff <= 30;
-};
+const categoryOrder = ["personal", "experimental", "technical"] as const;
+const presentCategories = categoryOrder.filter((cat) =>
+  projects.some((project) => (project.data.category || "personal") === cat),
+);
+const categories = [
+  "All",
+  ...presentCategories.map((cat) => cat.charAt(0).toUpperCase() + cat.slice(1)),
+];
 ---
 
-<BaseLayout title="Projects — Jimmy Liu"> <!-- ← USER INPUT NEEDED -->
-  
-  <h1 class="text-4xl font-bold mb-8 text-link dark:text-link-dark">Projects</h1>
-  
-  <div class="space-y-8">
-    {projects.map(project => (
-      <div class="mb-8">
-        <h2 class="text-xl font-bold mb-2 flex items-center gap-2">
-          <a href={`/projects/${project.slug}`} class="underline text-link dark:text-link-dark hover:opacity-70">
-            {project.data.title}
-          </a>
-          {isNew(project.data.date) && (
-            <span class="text-xs px-2 py-0.5 bg-red-600 text-white font-bold rounded">NEW</span>
-          )}
-        </h2>
-        <p class="mb-3 text-light-text dark:text-dark-text">
-          {project.data.description}
-        </p>
-        {project.data.tags && project.data.tags.length > 0 && (
-          <div class="flex flex-wrap gap-2 mb-3">
-            {project.data.tags.map((tag: string) => (
-              <span class="text-xs px-2 py-1 border border-gray-400 dark:border-gray-600 text-light-text dark:text-dark-text">{tag}</span>
-            ))}
-          </div>
-        )}
-        <p class="text-sm text-light-text dark:text-dark-text">
-          {project.data.demoUrl && (
-            <>
-              <a href={project.data.demoUrl} target="_blank" rel="noopener" class="underline">View demo</a>,{' '}
-            </>
-          )}
-          {project.data.githubUrl && (
-            <>
-              <a href={project.data.githubUrl} target="_blank" rel="noopener" class="underline">view source</a>,{' '}
-            </>
-          )}
-          <a href={`/projects/${project.slug}`} class="underline">read more</a>.
-        </p>
+<BaseLayout
+  title="Projects — Jimmy Liu"
+  description="Side projects, CLI tools, and web applications built by Jimmy Liu."
+>
+  <div class="pb-12">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-6">
+      <div>
+        <span class="utrecht-index">Projects / {projects.length} Builds</span>
+        <h1 class="text-4xl md:text-5xl font-bold">Projects</h1>
       </div>
-    ))}
-  </div>
 
+      <!-- Filter Buttons -->
+      <div class="flex flex-wrap gap-2" id="projects-page-filters">
+        {
+          categories.map((cat, index) => (
+            <button
+              type="button"
+              aria-pressed={index === 0 ? "true" : "false"}
+              class={`filter-btn px-3.5 py-1.5 transition-colors duration-300 ${
+                index === 0
+                  ? "bg-accent dark:bg-accent-dark text-white dark:text-dark-bg border-accent dark:border-accent-dark"
+                  : "text-accent dark:text-accent-dark border-accent/40 dark:border-accent-dark/40 hover:bg-accent hover:text-white dark:hover:bg-accent-dark dark:hover:text-dark-bg"
+              }`}
+              data-category={cat.toLowerCase()}
+            >
+              {cat}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="projects-page-grid">
+      {
+        projects.map((project) => {
+          const category = project.data.category || "personal";
+          return (
+            <article
+              class="project-card group border border-accent/40 dark:border-accent-dark/40 bg-light-card dark:bg-dark-card p-6 hover:border-accent dark:hover:border-accent-dark flex flex-col justify-between"
+              data-category={category}
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <time
+                    datetime={toISODate(project.data.date)}
+                    class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark"
+                  >
+                    {formatDate(project.data.date, "short")}
+                  </time>
+                  {isRecentDate(project.data.date) && (
+                    <span class="utrecht-label-solid">New</span>
+                  )}
+                </div>
+
+                <h2 class="text-xl font-bold mb-2 group-hover:underline">
+                  <a href={`/projects/${project.slug}`}>{project.data.title}</a>
+                </h2>
+
+                <p class="text-sm opacity-80 mb-4 leading-relaxed">
+                  {project.data.description}
+                </p>
+
+                {project.data.tags && project.data.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-2 mb-5">
+                    {project.data.tags.map((tag: string) => (
+                      <span class="utrecht-label">{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div class="flex flex-wrap gap-4 pt-4 border-t border-accent/20 dark:border-accent-dark/20 text-sm font-medium">
+                {project.data.demoUrl && (
+                  <a
+                    href={project.data.demoUrl}
+                    target="_blank"
+                    rel="noopener"
+                    class="underline hover:opacity-70"
+                  >
+                    Demo →
+                  </a>
+                )}
+                {project.data.githubUrl && (
+                  <a
+                    href={project.data.githubUrl}
+                    target="_blank"
+                    rel="noopener"
+                    class="underline hover:opacity-70"
+                  >
+                    Source →
+                  </a>
+                )}
+                <a
+                  href={`/projects/${project.slug}`}
+                  class="underline hover:opacity-70"
+                >
+                  Details →
+                </a>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
 </BaseLayout>
+
+<script>
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>(
+    "#projects-page-filters .filter-btn",
+  );
+  const projectCards = document.querySelectorAll<HTMLElement>(
+    "#projects-page-grid .project-card",
+  );
+
+  const ACTIVE_CLASSES = [
+    "bg-accent",
+    "dark:bg-accent-dark",
+    "text-white",
+    "dark:text-dark-bg",
+    "border-accent",
+    "dark:border-accent-dark",
+  ];
+
+  const INACTIVE_CLASSES = [
+    "text-accent",
+    "dark:text-accent-dark",
+    "border-accent/40",
+    "dark:border-accent-dark/40",
+    "hover:bg-accent",
+    "hover:text-white",
+    "dark:hover:bg-accent-dark",
+    "dark:hover:text-dark-bg",
+  ];
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const category = btn.getAttribute("data-category");
+
+      filterBtns.forEach((b) => {
+        const isActive = b === btn;
+        b.setAttribute("aria-pressed", String(isActive));
+        b.classList.remove(...(isActive ? INACTIVE_CLASSES : ACTIVE_CLASSES));
+        b.classList.add(...(isActive ? ACTIVE_CLASSES : INACTIVE_CLASSES));
+      });
+
+      projectCards.forEach((card) => {
+        const cardCategory = card.getAttribute("data-category");
+        card.style.display =
+          category === "all" || cardCategory === category ? "" : "none";
+      });
+    });
+  });
+</script>

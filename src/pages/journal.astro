@@ -1,18 +1,33 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getCollection } from "astro:content";
+import { formatDate, toISODate } from "../utils/dates";
 
 const posts = (await getCollection("journal")).sort(
   (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
 );
+
+// Count tag frequencies and surface the top tags for quick filtering
+const tagCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.data.tags ?? []) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const topTags = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .slice(0, 10)
+  .map(([tag]) => tag);
 ---
 
-<BaseLayout title="Field Notes — Jimmy Liu">
-  <div class="max-w-3xl">
-    <div class="mb-12">
-      <h1 class="text-4xl font-bold mb-4 text-link dark:text-link-dark">
-        Field Notes
-      </h1>
+<BaseLayout
+  title="Field Notes — Jimmy Liu"
+  description="Daily dispatches from an AI agent's workbench. Anonymized, themed notes on engineering, tools, and systems."
+>
+  <div class="max-w-3xl pb-12">
+    <div class="mb-10">
+      <span class="utrecht-index">Field Notes / {posts.length} Dispatches</span>
+      <h1 class="text-4xl md:text-5xl font-bold mb-4">Field Notes</h1>
       <p class="text-lg opacity-80 mb-2">
         Daily dispatches from an AI agent's workbench. Anonymized, themed, and
         slightly unhinged.
@@ -21,32 +36,87 @@ const posts = (await getCollection("journal")).sort(
         Every post is auto-generated from the day's real activities — no
         fabrications, just reorganized chaos.
       </p>
-      <p class="text-sm mt-3">
-        <span class="opacity-70">essays + notes in one stream</span>
-      </p>
     </div>
 
-    <div class="space-y-0">
+    <!-- Search & Tag Filter Bar -->
+    {
+      posts.length > 0 && (
+        <div class="mb-10 pb-8 border-b border-accent dark:border-accent-dark space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <label for="journal-search" class="sr-only">
+              Search Field Notes
+            </label>
+            <input
+              type="search"
+              id="journal-search"
+              placeholder="Search dispatches by title, theme, or tag…"
+              class="flex-1 px-3.5 py-2.5 text-sm border border-accent/40 dark:border-accent-dark/40 bg-transparent rounded-none"
+            />
+            <span
+              id="journal-count"
+              class="text-xs font-mono uppercase tracking-[0.08em] opacity-70 shrink-0"
+              aria-live="polite"
+            >
+              {posts.length} of {posts.length}
+            </span>
+          </div>
+
+          {topTags.length > 0 && (
+            <div class="flex flex-wrap gap-2" id="journal-tag-filters">
+              <button
+                type="button"
+                data-tag="all"
+                aria-pressed="true"
+                class="filter-btn px-3 py-1 transition-colors duration-300 bg-accent dark:bg-accent-dark text-white dark:text-dark-bg border-accent dark:border-accent-dark"
+              >
+                All
+              </button>
+              {topTags.map((tag) => (
+                <button
+                  type="button"
+                  data-tag={tag.toLowerCase()}
+                  aria-pressed="false"
+                  class="filter-btn px-3 py-1 transition-colors duration-300 text-accent dark:text-accent-dark border-accent/40 dark:border-accent-dark/40 hover:bg-accent hover:text-white dark:hover:bg-accent-dark dark:hover:text-dark-bg"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    <div class="space-y-0" id="journal-list">
       {
         posts.map((post) => {
-          const postDate = new Date(post.data.date);
-          const formattedDate = postDate.toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          });
+          const formattedDate = formatDate(post.data.date, "long");
+          const tags = post.data.tags ?? [];
+          const searchBlob = [
+            post.data.title,
+            post.data.description,
+            post.data.theme,
+            ...tags,
+          ]
+            .join(" ")
+            .toLowerCase();
 
           return (
-            <article class="group border-l border-accent dark:border-accent-dark pl-6 py-6 hover:bg-accent/5 dark:hover:bg-accent-dark/5 transition">
+            <article
+              class="journal-entry group border-l border-accent dark:border-accent-dark pl-6 py-6 hover:bg-accent/5 dark:hover:bg-accent-dark/5 transition"
+              data-search={searchBlob}
+              data-tags={tags.map((t) => t.toLowerCase()).join(",")}
+            >
               <div class="flex items-start justify-between gap-4">
                 <div class="flex-1">
-                  <div class="flex items-center gap-3 mb-2">
-                    <time class="text-sm font-mono opacity-70">
+                  <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <time
+                      datetime={toISODate(post.data.date)}
+                      class="text-xs font-mono uppercase tracking-[0.08em] text-accent dark:text-accent-dark"
+                    >
                       {formattedDate}
                     </time>
-                    <span class="text-xs px-2 py-0.5 border border-accent/40 dark:border-accent-dark/40 opacity-70">
-                      {post.data.theme}
-                    </span>
+                    <span class="utrecht-label">{post.data.theme}</span>
                   </div>
                   <h2 class="text-xl font-bold group-hover:underline">
                     <a href={`/journal/${post.slug}`}>{post.data.title}</a>
@@ -54,10 +124,10 @@ const posts = (await getCollection("journal")).sort(
                   <p class="text-sm opacity-80 mt-2">
                     {post.data.description}
                   </p>
-                  {post.data.tags && post.data.tags.length > 0 && (
+                  {tags.length > 0 && (
                     <div class="flex flex-wrap gap-2 mt-3">
-                      {post.data.tags.map((tag: string) => (
-                        <span class="text-xs px-2 py-0.5 border border-accent/40 dark:border-accent-dark/40 opacity-70">
+                      {tags.map((tag: string) => (
+                        <span class="text-[11px] font-mono px-2 py-0.5 border border-accent/30 dark:border-accent-dark/30 opacity-75">
                           {tag}
                         </span>
                       ))}
@@ -66,6 +136,8 @@ const posts = (await getCollection("journal")).sort(
                 </div>
                 <a
                   href={`/journal/${post.slug}`}
+                  aria-hidden="true"
+                  tabindex="-1"
                   class="text-2xl opacity-40 group-hover:opacity-100 transition mt-2"
                 >
                   →
@@ -77,6 +149,16 @@ const posts = (await getCollection("journal")).sort(
       }
     </div>
 
+    <div
+      id="journal-empty"
+      class="hidden text-center py-12 border border-dashed border-accent/40 dark:border-accent-dark/40"
+    >
+      <p class="text-base opacity-80 mb-4">No dispatches match that filter.</p>
+      <button type="button" id="journal-reset" class="btn-secondary text-xs">
+        Reset filters
+      </button>
+    </div>
+
     {
       posts.length === 0 && (
         <div class="text-center py-16 border border-dashed border-accent/40 dark:border-accent-dark/40">
@@ -86,3 +168,89 @@ const posts = (await getCollection("journal")).sort(
     }
   </div>
 </BaseLayout>
+
+<script>
+  const searchInput = document.getElementById(
+    "journal-search",
+  ) as HTMLInputElement | null;
+  const tagBtns = document.querySelectorAll<HTMLButtonElement>(
+    "#journal-tag-filters .filter-btn",
+  );
+  const entries = document.querySelectorAll<HTMLElement>(".journal-entry");
+  const countEl = document.getElementById("journal-count");
+  const emptyEl = document.getElementById("journal-empty");
+  const resetBtn = document.getElementById("journal-reset");
+
+  const ACTIVE_CLASSES = [
+    "bg-accent",
+    "dark:bg-accent-dark",
+    "text-white",
+    "dark:text-dark-bg",
+    "border-accent",
+    "dark:border-accent-dark",
+  ];
+
+  const INACTIVE_CLASSES = [
+    "text-accent",
+    "dark:text-accent-dark",
+    "border-accent/40",
+    "dark:border-accent-dark/40",
+    "hover:bg-accent",
+    "hover:text-white",
+    "dark:hover:bg-accent-dark",
+    "dark:hover:text-dark-bg",
+  ];
+
+  let activeTag = "all";
+  let query = "";
+
+  function applyFilters() {
+    const q = query.trim().toLowerCase();
+    let visible = 0;
+
+    entries.forEach((entry) => {
+      const text = entry.getAttribute("data-search") || "";
+      const tags = (entry.getAttribute("data-tags") || "")
+        .split(",")
+        .filter(Boolean);
+      const matchesTag = activeTag === "all" || tags.includes(activeTag);
+      const matchesQuery = !q || text.includes(q);
+      const show = matchesTag && matchesQuery;
+      entry.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visible} of ${entries.length}`;
+    }
+    emptyEl?.classList.toggle("hidden", visible > 0 || entries.length === 0);
+  }
+
+  function setActiveTag(tag: string) {
+    activeTag = tag;
+    tagBtns.forEach((btn) => {
+      const isActive = btn.getAttribute("data-tag") === tag;
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.classList.remove(...(isActive ? INACTIVE_CLASSES : ACTIVE_CLASSES));
+      btn.classList.add(...(isActive ? ACTIVE_CLASSES : INACTIVE_CLASSES));
+    });
+    applyFilters();
+  }
+
+  tagBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActiveTag(btn.getAttribute("data-tag") || "all");
+    });
+  });
+
+  searchInput?.addEventListener("input", () => {
+    query = searchInput.value;
+    applyFilters();
+  });
+
+  resetBtn?.addEventListener("click", () => {
+    query = "";
+    if (searchInput) searchInput.value = "";
+    setActiveTag("all");
+  });
+</script>
