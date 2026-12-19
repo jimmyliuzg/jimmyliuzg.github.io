@@ -28,7 +28,14 @@ export const skills: string[] = [
 
 export const experience: ExperienceItem[] = [
   {
-    period: '2024 — Present',
+    period: '2026 — Present',
+    role: 'Technical Program Manager, Onboard Systems',
+    company: 'Waymo',
+    summary:
+      'Driving onboard data extraction and dataset release programs supporting autonomous vehicle development.',
+  },
+  {
+    period: '2024 — 2026',
     role: 'Technical Program Manager, ML Operations',
     company: 'NVIDIA',
     summary:
@@ -39,6 +46,7 @@ export const experience: ExperienceItem[] = [
       suffix:
         '. Improved labeling output quality from 30% yield to 90% via iterative process refinements.',
     },
+    dotOpacityClass: 'opacity-80',
   },
   {
     period: '2022 — 2024',
@@ -46,7 +54,7 @@ export const experience: ExperienceItem[] = [
     company: 'NVIDIA',
     summary:
       'Managed global delivery of 13,000+ hours of driving data. Implemented P50/P90 uptime targets, yielding a 10% improvement in data output and reducing downtime by 30%.',
-    dotOpacityClass: 'opacity-70',
+    dotOpacityClass: 'opacity-65',
   },
   {
     period: '2021 — 2022',
@@ -54,7 +62,7 @@ export const experience: ExperienceItem[] = [
     company: 'Magic Leap',
     summary:
       'Re-developed data collection pipelines for new workstreams, improving efficiency by 40%. Developed custom Python applications for hardware configuration and automated data tagging.',
-    dotOpacityClass: 'opacity-50',
+    dotOpacityClass: 'opacity-45',
   },
   {
     period: '2020 — 2021',
